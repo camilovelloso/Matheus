@@ -1,0 +1,531 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LB Vocal Tone — Fase 1</title>
+<style>
+  :root{
+    --bg-0:#15130f;
+    --bg-1:#1d1a15;
+    --bg-2:#26221b;
+    --line:#38332a;
+    --amber:#e8a33d;
+    --amber-dim:#8a6a30;
+    --green:#5fae6b;
+    --yellow:#d9b23c;
+    --red:#c1564a;
+    --text-hi:#f3ede0;
+    --text-mid:#b8ae9a;
+    --text-low:#7d7462;
+    --mono: 'Courier New', ui-monospace, monospace;
+    --serif: Georgia, 'Times New Roman', serif;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0; background:var(--bg-0); color:var(--text-hi);
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .wrap{max-width:480px; margin:0 auto; padding:20px 18px 60px;}
+
+  .brand{text-align:center; margin-bottom:22px;}
+  .brand h1{
+    font-family:var(--serif); font-weight:400; font-size:26px; letter-spacing:0.5px;
+    margin:0; color:var(--amber);
+  }
+  .brand p{margin:6px 0 0; font-size:12.5px; color:var(--text-low); font-style:italic;}
+
+  .nav{display:flex; gap:8px; margin-bottom:18px; background:var(--bg-1); border:1px solid var(--line); border-radius:10px; padding:4px;}
+  .nav button{
+    flex:1; background:transparent; border:none; color:var(--text-mid);
+    padding:9px 4px; font-size:12.5px; border-radius:8px; cursor:pointer;
+  }
+  .nav button.active{background:var(--amber); color:#231a08; font-weight:600;}
+
+  .card{background:var(--bg-1); border:1px solid var(--line); border-radius:14px; padding:18px; margin-bottom:14px;}
+  .card h2{font-size:14px; text-transform:uppercase; letter-spacing:1px; color:var(--text-low); margin:0 0 12px; font-weight:600;}
+
+  .screen{display:none;}
+  .screen.active{display:block;}
+
+  /* HOME */
+  .homebtn{
+    display:flex; align-items:center; gap:14px; width:100%; background:var(--bg-1);
+    border:1px solid var(--line); border-radius:14px; padding:18px; margin-bottom:12px;
+    color:var(--text-hi); font-size:15.5px; cursor:pointer; text-align:left;
+  }
+  .homebtn .ic{font-size:24px;}
+  .homebtn small{display:block; color:var(--text-low); font-size:12px; margin-top:3px; font-weight:400;}
+  .homebtn.primary{border-color:var(--amber-dim); background:linear-gradient(180deg,#2a2013,#1d1a15);}
+  .hint{
+    font-size:12.5px; color:var(--text-low); text-align:center; margin-top:18px;
+    padding:12px; border:1px dashed var(--line); border-radius:10px; line-height:1.5;
+  }
+
+  /* TUNER */
+  .mic-status{display:flex; align-items:center; justify-content:center; gap:8px; font-size:12px; color:var(--text-low); margin-bottom:16px;}
+  .dot{width:8px; height:8px; border-radius:50%; background:var(--text-low);}
+  .dot.live{background:var(--green); box-shadow:0 0 6px var(--green);}
+
+  .note-display{text-align:center; padding:10px 0 4px;}
+  .note-big{font-family:var(--serif); font-size:64px; font-weight:400; line-height:1; color:var(--text-hi);}
+  .note-freq{font-family:var(--mono); font-size:13px; color:var(--text-low); margin-top:6px;}
+  .cents-label{font-family:var(--mono); font-size:22px; margin-top:8px; font-weight:600;}
+
+  .meter-wrap{margin:24px 0 8px; position:relative;}
+  .meter-labels{display:flex; justify-content:space-between; font-size:10.5px; color:var(--text-low); text-transform:uppercase; letter-spacing:1px; margin-bottom:6px;}
+  .meter-track{position:relative; height:54px; background:var(--bg-2); border-radius:10px; border:1px solid var(--line); overflow:hidden;}
+  .meter-center{position:absolute; left:50%; top:0; bottom:0; width:2px; background:var(--line);}
+  .meter-zone-ok{position:absolute; left:44%; width:12%; top:0; bottom:0; background:rgba(95,174,107,0.12);}
+  .needle{
+    position:absolute; top:6px; bottom:6px; width:4px; border-radius:2px;
+    background:var(--text-low); left:50%; transform:translateX(-50%);
+    transition: left 60ms linear, background 120ms linear;
+  }
+  .needle-tick{position:absolute; bottom:2px; font-family:var(--mono); font-size:9px; color:var(--text-low);}
+
+  .toggle-row{display:flex; gap:8px; margin-top:16px;}
+  .toggle-row button{
+    flex:1; padding:12px; border-radius:10px; border:1px solid var(--line);
+    background:var(--bg-2); color:var(--text-hi); font-size:14px; cursor:pointer;
+  }
+  .toggle-row button.on{background:var(--amber); color:#231a08; border-color:var(--amber); font-weight:600;}
+
+  .pro-grid{display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:14px;}
+  .pro-stat{background:var(--bg-2); border:1px solid var(--line); border-radius:8px; padding:9px 11px;}
+  .pro-stat .l{font-size:10px; color:var(--text-low); text-transform:uppercase; letter-spacing:0.5px;}
+  .pro-stat .v{font-family:var(--mono); font-size:15px; margin-top:2px;}
+
+  /* GUIDED TEST */
+  .step-progress{display:flex; gap:5px; margin-bottom:16px;}
+  .step-progress div{flex:1; height:3px; background:var(--line); border-radius:2px;}
+  .step-progress div.done{background:var(--amber);}
+  .step-title{font-size:12px; text-transform:uppercase; letter-spacing:1px; color:var(--amber); margin-bottom:6px;}
+  .step-msg{font-size:16.5px; line-height:1.5; margin-bottom:18px; font-family:var(--serif);}
+  .rec-btn{
+    display:block; width:100%; padding:16px; border-radius:12px; border:none;
+    background:var(--amber); color:#231a08; font-size:15px; font-weight:700; cursor:pointer;
+  }
+  .rec-btn.recording{background:var(--red); color:#fff; animation:pulse 1.4s infinite;}
+  @keyframes pulse{0%,100%{opacity:1;}50%{opacity:0.7;}}
+  .rec-btn:disabled{opacity:0.4; cursor:default;}
+  .collected{font-family:var(--mono); font-size:11.5px; color:var(--text-low); margin-top:10px; text-align:center; min-height:16px;}
+  .step-nav{display:flex; gap:8px; margin-top:14px;}
+  .step-nav button{flex:1; padding:11px; border-radius:9px; border:1px solid var(--line); background:transparent; color:var(--text-mid); font-size:13px; cursor:pointer;}
+
+  /* VOCAL MAP */
+  .map-row{margin-bottom:20px;}
+  .map-row .lbl{font-size:11.5px; color:var(--text-low); text-transform:uppercase; letter-spacing:1px; margin-bottom:8px; display:flex; justify-content:space-between;}
+  .map-bar-bg{position:relative; height:26px; background:var(--bg-2); border-radius:6px; border:1px solid var(--line);}
+  .map-bar-fill{position:absolute; top:0; bottom:0; border-radius:5px;}
+  .map-notes{display:flex; justify-content:space-between; font-family:var(--mono); font-size:11px; color:var(--text-low); margin-top:5px;}
+
+  .zone-full{background:linear-gradient(90deg, #4a5568, #4a5568);}
+  .zone-comfort{background:linear-gradient(90deg, #3f7a4a, #5fae6b);}
+  .zone-attention{background:linear-gradient(90deg, #b8963a, #d9b23c);}
+  .zone-limit{background:linear-gradient(90deg, #a1483d, #c1564a);}
+
+  .empty-state{text-align:center; padding:40px 10px; color:var(--text-low);}
+  .empty-state .ic{font-size:40px; margin-bottom:12px; opacity:0.6;}
+
+  .disclaimer{font-size:11px; color:var(--text-low); line-height:1.5; margin-top:10px; padding:10px; background:var(--bg-2); border-radius:8px;}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="brand">
+    <h1>LB Vocal Tone</h1>
+    <p>Descubra o tom ideal para a sua voz</p>
+  </div>
+
+  <div class="nav">
+    <button data-screen="home" class="active">Início</button>
+    <button data-screen="tuner">Afinador</button>
+    <button data-screen="test">Teste vocal</button>
+    <button data-screen="map">Mapa vocal</button>
+  </div>
+
+  <!-- HOME -->
+  <div class="screen active" id="screen-home">
+    <button class="homebtn primary" onclick="goScreen('tuner')">
+      <span class="ic">&#127908;</span>
+      <span>Analisar minha voz<small>Afinador em tempo real, sem precisar de instrumento</small></span>
+    </button>
+    <button class="homebtn" onclick="goScreen('test')">
+      <span class="ic">&#128203;</span>
+      <span>Fazer teste vocal guiado<small>4 etapas para descobrir sua extensão e tessitura</small></span>
+    </button>
+    <button class="homebtn" onclick="goScreen('map')">
+      <span class="ic">&#128202;</span>
+      <span>Ver meu mapa vocal<small>Resultado do teste guiado</small></span>
+    </button>
+    <div class="hint">
+      Fase 1 do projeto: afinador + captação de voz reais, rodando 100% no seu navegador.
+      A análise de músicas e recomendação de tom entram nas próximas fases.
+    </div>
+  </div>
+
+  <!-- TUNER -->
+  <div class="screen" id="screen-tuner">
+    <div class="card">
+      <div class="mic-status"><div class="dot" id="micDot"></div><span id="micText">Microfone desligado</span></div>
+
+      <div class="note-display">
+        <div class="note-big" id="noteBig">—</div>
+        <div class="note-freq" id="noteFreq">0.0 Hz</div>
+        <div class="cents-label" id="centsLabel" style="color:var(--text-low)">-- cents</div>
+      </div>
+
+      <div class="meter-wrap">
+        <div class="meter-labels"><span>grave</span><span>afinado</span><span>agudo</span></div>
+        <div class="meter-track">
+          <div class="meter-zone-ok"></div>
+          <div class="meter-center"></div>
+          <div class="needle" id="needle"></div>
+        </div>
+      </div>
+
+      <button class="rec-btn" id="micBtn" onclick="toggleMic()">Ativar microfone</button>
+
+      <div class="toggle-row">
+        <button id="modeSimple" class="on" onclick="setMode('simples')">Modo simples</button>
+        <button id="modePro" onclick="setMode('pro')">Modo profissional</button>
+      </div>
+
+      <div class="pro-grid" id="proGrid" style="display:none">
+        <div class="pro-stat"><div class="l">Frequência</div><div class="v" id="proHz">0.0 Hz</div></div>
+        <div class="pro-stat"><div class="l">MIDI</div><div class="v" id="proMidi">--</div></div>
+        <div class="pro-stat"><div class="l">Oitava</div><div class="v" id="proOct">--</div></div>
+        <div class="pro-stat"><div class="l">Estabilidade</div><div class="v" id="proStab">--</div></div>
+      </div>
+    </div>
+    <div class="disclaimer">
+      Use fones de ouvido se estiver cantando junto de uma música tocando — o microfone capta tudo que soa no ambiente, inclusive instrumentos, e isso pode confundir a detecção.
+    </div>
+  </div>
+
+  <!-- GUIDED TEST -->
+  <div class="screen" id="screen-test">
+    <div class="card">
+      <div class="step-progress">
+        <div id="sp0"></div><div id="sp1"></div><div id="sp2"></div><div id="sp3"></div>
+      </div>
+      <div class="step-title" id="stepTitle">Etapa 1 · Região grave</div>
+      <div class="step-msg" id="stepMsg">Cante uma nota confortável e desça lentamente.</div>
+
+      <button class="rec-btn" id="testRecBtn" onclick="toggleTestRecording()">Começar a gravar</button>
+      <div class="collected" id="collectedInfo"></div>
+
+      <div class="step-nav">
+        <button onclick="prevStep()" id="btnPrev" disabled>Voltar</button>
+        <button onclick="nextStep()" id="btnNext" disabled>Próxima etapa</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- VOCAL MAP -->
+  <div class="screen" id="screen-map">
+    <div id="mapEmpty" class="card">
+      <div class="empty-state">
+        <div class="ic">&#127925;</div>
+        <div>Faça o teste vocal guiado primeiro para gerar seu mapa vocal.</div>
+      </div>
+    </div>
+    <div id="mapContent" style="display:none">
+      <div class="card">
+        <h2>Extensão vocal</h2>
+        <div class="map-row">
+          <div class="map-bar-bg"><div class="map-bar-fill zone-full" id="barFull"></div></div>
+          <div class="map-notes"><span id="fullLo">--</span><span id="fullHi">--</span></div>
+        </div>
+        <h2>Região confortável (tessitura)</h2>
+        <div class="map-row">
+          <div class="map-bar-bg"><div class="map-bar-fill zone-comfort" id="barComfort"></div></div>
+          <div class="map-notes"><span id="comfortLo">--</span><span id="comfortHi">--</span></div>
+        </div>
+        <h2>Região de atenção</h2>
+        <div class="map-row">
+          <div class="map-bar-bg"><div class="map-bar-fill zone-attention" id="barAttention"></div></div>
+          <div class="map-notes"><span id="attLo">--</span><span id="attHi">--</span></div>
+        </div>
+      </div>
+      <div class="card">
+        <h2>Resumo</h2>
+        <div class="pro-grid">
+          <div class="pro-stat"><div class="l">Nota mínima</div><div class="v" id="sumMin">--</div></div>
+          <div class="pro-stat"><div class="l">Nota máxima</div><div class="v" id="sumMax">--</div></div>
+          <div class="pro-stat"><div class="l">Amostras válidas</div><div class="v" id="sumSamples">--</div></div>
+          <div class="pro-stat"><div class="l">Estabilidade média</div><div class="v" id="sumStab">--</div></div>
+        </div>
+      </div>
+      <div class="disclaimer">
+        A região confortável é calculada pela concentração estatística das notas cantadas, não pelo pico isolado — uma nota extrema alcançada uma única vez não entra na tessitura.
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+const NOTE_NAMES = ['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
+let audioCtx=null, analyser=null, mic=null, rafId=null, mode='simples';
+let dataBuffer=null;
+
+function freqToMidi(f){ return 69 + 12*Math.log2(f/440); }
+function midiToNoteName(m){
+  const rounded = Math.round(m);
+  const name = NOTE_NAMES[((rounded%12)+12)%12];
+  const octave = Math.floor(rounded/12)-1;
+  return {name:name+octave, midi:rounded, octave};
+}
+function centsOff(f, midiRounded){
+  const idealFreq = 440*Math.pow(2,(midiRounded-69)/12);
+  return Math.round(1200*Math.log2(f/idealFreq));
+}
+
+// Autocorrelation pitch detection (ACF2+ style)
+function autoCorrelate(buf, sampleRate){
+  const SIZE = buf.length;
+  let rms = 0;
+  for(let i=0;i<SIZE;i++){ rms += buf[i]*buf[i]; }
+  rms = Math.sqrt(rms/SIZE);
+  if(rms < 0.008) return -1; // silêncio / sem sinal suficiente
+
+  let r1=0, r2=SIZE-1, thres=0.2;
+  for(let i=0;i<SIZE/2;i++){ if(Math.abs(buf[i])<thres){ r1=i; break; } }
+  for(let i=1;i<SIZE/2;i++){ if(Math.abs(buf[SIZE-i])<thres){ r2=SIZE-i; break; } }
+  const buf2 = buf.slice(r1,r2);
+  const SIZE2 = buf2.length;
+
+  const c = new Array(SIZE2).fill(0);
+  for(let i=0;i<SIZE2;i++){
+    for(let j=0;j<SIZE2-i;j++){ c[i] += buf2[j]*buf2[j+i]; }
+  }
+  let d=0; while(c[d]>c[d+1]) d++;
+  let maxval=-1, maxpos=-1;
+  for(let i=d;i<SIZE2;i++){
+    if(c[i]>maxval){ maxval=c[i]; maxpos=i; }
+  }
+  let T0=maxpos;
+  if(maxpos>0 && maxpos<SIZE2-1){
+    const x1=c[maxpos-1], x2=c[maxpos], x3=c[maxpos+1];
+    const a=(x1+x3-2*x2)/2, b=(x3-x1)/2;
+    if(a) T0 = maxpos - b/(2*a);
+  }
+  if(T0<=0) return -1;
+  const freq = sampleRate/T0;
+  if(freq<60 || freq>1200) return -1;
+  return freq;
+}
+
+let stabilityHistory = [];
+
+function processAudioFrame(){
+  analyser.getFloatTimeDomainData(dataBuffer);
+  const freq = autoCorrelate(dataBuffer, audioCtx.sampleRate);
+
+  if(freq>0){
+    const midiExact = freqToMidi(freq);
+    const {name, midi, octave} = midiToNoteName(midiExact);
+    const cents = centsOff(freq, midi);
+
+    document.getElementById('noteBig').textContent = name;
+    document.getElementById('noteFreq').textContent = freq.toFixed(1)+' Hz';
+    const cl = document.getElementById('centsLabel');
+    cl.textContent = (cents>0?'+':'')+cents+' cents';
+
+    let color, needlePos;
+    if(Math.abs(cents)<=8){ color='var(--green)'; }
+    else if(Math.abs(cents)<=25){ color='var(--yellow)'; }
+    else{ color='var(--red)'; }
+    cl.style.color = color;
+
+    needlePos = 50 + Math.max(-50,Math.min(50, cents/50*50));
+    const needle = document.getElementById('needle');
+    needle.style.left = needlePos+'%';
+    needle.style.background = color;
+
+    stabilityHistory.push(cents);
+    if(stabilityHistory.length>30) stabilityHistory.shift();
+    const variance = stabilityHistory.length>3 ?
+      Math.round(Math.sqrt(stabilityHistory.reduce((s,v)=>{const m=stabilityHistory.reduce((a,b)=>a+b,0)/stabilityHistory.length; return s+(v-m)*(v-m);},0)/stabilityHistory.length)) : 0;
+
+    if(mode==='pro'){
+      document.getElementById('proHz').textContent = freq.toFixed(2)+' Hz';
+      document.getElementById('proMidi').textContent = midi;
+      document.getElementById('proOct').textContent = octave;
+      document.getElementById('proStab').textContent = variance<=6 ? 'Alta' : (variance<=15?'Média':'Baixa');
+    }
+
+    if(testRecording){ testSamples.push({freq, midi, name, cents}); }
+  } else {
+    document.getElementById('centsLabel').textContent = '-- cents';
+    document.getElementById('centsLabel').style.color = 'var(--text-low)';
+  }
+  rafId = requestAnimationFrame(processAudioFrame);
+}
+
+async function toggleMic(){
+  const btn = document.getElementById('micBtn');
+  if(!audioCtx){
+    try{
+      audioCtx = new (window.AudioContext||window.webkitAudioContext)();
+      const stream = await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true, noiseSuppression:true}});
+      mic = audioCtx.createMediaStreamSource(stream);
+      analyser = audioCtx.createAnalyser();
+      analyser.fftSize = 2048;
+      dataBuffer = new Float32Array(analyser.fftSize);
+      mic.connect(analyser);
+      document.getElementById('micDot').classList.add('live');
+      document.getElementById('micText').textContent = 'Microfone ativo — pode cantar';
+      btn.textContent = 'Desativar microfone';
+      processAudioFrame();
+    }catch(err){
+      document.getElementById('micText').textContent = 'Não foi possível acessar o microfone. Se estiver na pré-visualização do artifact, baixe o arquivo e abra direto no navegador.';
+    }
+  } else {
+    if(audioCtx.state==='running'){
+      audioCtx.suspend();
+      cancelAnimationFrame(rafId);
+      document.getElementById('micDot').classList.remove('live');
+      document.getElementById('micText').textContent = 'Microfone pausado';
+      btn.textContent = 'Ativar microfone';
+    } else {
+      audioCtx.resume();
+      document.getElementById('micDot').classList.add('live');
+      document.getElementById('micText').textContent = 'Microfone ativo — pode cantar';
+      btn.textContent = 'Desativar microfone';
+      processAudioFrame();
+    }
+  }
+}
+
+function setMode(m){
+  mode = m;
+  document.getElementById('modeSimple').classList.toggle('on', m==='simples');
+  document.getElementById('modePro').classList.toggle('on', m==='pro');
+  document.getElementById('proGrid').style.display = m==='pro' ? 'grid' : 'none';
+}
+
+function goScreen(s){
+  document.querySelectorAll('.screen').forEach(el=>el.classList.remove('active'));
+  document.getElementById('screen-'+s).classList.add('active');
+  document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('active', b.dataset.screen===s));
+}
+document.querySelectorAll('.nav button').forEach(b=>{
+  b.addEventListener('click', ()=>goScreen(b.dataset.screen));
+});
+
+// GUIDED TEST LOGIC
+const steps = [
+  {title:'Etapa 1 · Região grave', msg:'Cante uma nota confortável e desça lentamente.'},
+  {title:'Etapa 2 · Região média', msg:'Agora cante normalmente, como você costuma cantar.'},
+  {title:'Etapa 3 · Região aguda', msg:'Suba gradualmente sua voz até onde conseguir sem forçar.'},
+  {title:'Etapa 4 · Sustentação', msg:'Escolha uma nota confortável e sustente por alguns segundos.'}
+];
+let currentStep = 0;
+let testRecording = false;
+let testSamples = [];
+let allStepsData = [[],[],[],[]];
+
+function renderStep(){
+  document.getElementById('stepTitle').textContent = steps[currentStep].title;
+  document.getElementById('stepMsg').textContent = steps[currentStep].msg;
+  for(let i=0;i<4;i++){
+    document.getElementById('sp'+i).classList.toggle('done', i<currentStep || (i===currentStep && allStepsData[i].length>0));
+  }
+  document.getElementById('btnPrev').disabled = currentStep===0;
+  document.getElementById('btnNext').disabled = allStepsData[currentStep].length===0;
+  document.getElementById('testRecBtn').textContent = 'Começar a gravar';
+  document.getElementById('testRecBtn').classList.remove('recording');
+  const n = allStepsData[currentStep].length;
+  document.getElementById('collectedInfo').textContent = n>0 ? n+' amostras capturadas nesta etapa' : '';
+}
+
+async function toggleTestRecording(){
+  const btn = document.getElementById('testRecBtn');
+  if(!audioCtx){
+    try{
+      audioCtx = new (window.AudioContext||window.webkitAudioContext)();
+      const stream = await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true, noiseSuppression:true}});
+      mic = audioCtx.createMediaStreamSource(stream);
+      analyser = audioCtx.createAnalyser();
+      analyser.fftSize = 2048;
+      dataBuffer = new Float32Array(analyser.fftSize);
+      mic.connect(analyser);
+    }catch(err){
+      document.getElementById('collectedInfo').textContent = 'Não foi possível acessar o microfone.';
+      return;
+    }
+  }
+  if(audioCtx.state!=='running') audioCtx.resume();
+
+  if(!testRecording){
+    testRecording = true;
+    testSamples = [];
+    btn.textContent = 'Parar gravação';
+    btn.classList.add('recording');
+    if(!rafId) processAudioFrame();
+  } else {
+    testRecording = false;
+    btn.textContent = 'Começar a gravar';
+    btn.classList.remove('recording');
+    allStepsData[currentStep] = allStepsData[currentStep].concat(testSamples);
+    document.getElementById('collectedInfo').textContent = allStepsData[currentStep].length+' amostras capturadas nesta etapa';
+    document.getElementById('btnNext').disabled = allStepsData[currentStep].length===0;
+    document.getElementById('sp'+currentStep).classList.add('done');
+  }
+}
+
+function nextStep(){
+  if(currentStep<3){ currentStep++; renderStep(); }
+  else { computeVocalMap(); goScreen('map'); }
+}
+function prevStep(){ if(currentStep>0){ currentStep--; renderStep(); } }
+renderStep();
+
+function computeVocalMap(){
+  const all = allStepsData.flat();
+  if(all.length<5){
+    document.getElementById('mapEmpty').innerHTML = '<div class="empty-state"><div class="ic">&#9888;</div><div>Amostras insuficientes para gerar um mapa vocal confiável. Refaça o teste com o microfone mais próximo e ambiente silencioso.</div></div>';
+    return;
+  }
+  const midis = all.map(s=>s.midi).sort((a,b)=>a-b);
+  const minMidi = midis[0], maxMidi = midis[midis.length-1];
+
+  // tessitura: percentil 15-85 para evitar picos isolados contarem como "confortável"
+  const p15 = midis[Math.floor(midis.length*0.15)];
+  const p85 = midis[Math.floor(midis.length*0.85)];
+
+  const range = maxMidi-minMidi || 1;
+  const pct = m => Math.max(0, Math.min(100, ((m-minMidi)/range)*100));
+
+  document.getElementById('mapEmpty').style.display='none';
+  document.getElementById('mapContent').style.display='block';
+
+  document.getElementById('barFull').style.left='0%';
+  document.getElementById('barFull').style.width='100%';
+  document.getElementById('fullLo').textContent = midiToNoteName(minMidi).name;
+  document.getElementById('fullHi').textContent = midiToNoteName(maxMidi).name;
+
+  document.getElementById('barComfort').style.left=pct(p15)+'%';
+  document.getElementById('barComfort').style.width=(pct(p85)-pct(p15))+'%';
+  document.getElementById('comfortLo').textContent = midiToNoteName(p15).name;
+  document.getElementById('comfortHi').textContent = midiToNoteName(p85).name;
+
+  document.getElementById('barAttention').style.left=pct(p85)+'%';
+  document.getElementById('barAttention').style.width=(100-pct(p85))+'%';
+  document.getElementById('attLo').textContent = midiToNoteName(p85).name;
+  document.getElementById('attHi').textContent = midiToNoteName(maxMidi).name;
+
+  const stabAvg = all.reduce((s,x)=>s+Math.abs(x.cents),0)/all.length;
+  document.getElementById('sumMin').textContent = midiToNoteName(minMidi).name;
+  document.getElementById('sumMax').textContent = midiToNoteName(maxMidi).name;
+  document.getElementById('sumSamples').textContent = all.length;
+  document.getElementById('sumStab').textContent = stabAvg<10 ? 'Alta' : (stabAvg<22 ? 'Média' : 'Baixa');
+}
+</script>
+</body>
+</html>
